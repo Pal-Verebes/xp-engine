@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+// Step "pattern": the regex and the README entry, held to the fixtures step 1 wrote.
+'use strict';
+const fs = require('fs');
+const cp = require('child_process');
+
+const TEST = 'test/validators.test.js';
+const SRC = 'src/lib/isPostalCode.js';
+const README = 'README.md';
+const faults = [];
+const brief = process.env.BRIEF_NAME || (fs.existsSync('xp-run/in') ? fs.readdirSync('xp-run/in')[0].replace(/\.[^.]*$/, '') : 'input');
+const sh = (c) => cp.execSync(c, { encoding: 'utf8' });
+
+// The engine commits each step that passes, so HEAD moves under the run: what the whole run
+// changed is what differs from its first commit. The run's own files - xp-run/ and the
+// engine's .xp/ - are no concern of this check.
+const root = sh('git rev-list --max-parents=0 HEAD').trim().split('\n').pop();
+const was = (path) => sh(`git show ${root}:${path}`);
+function changedFiles() {
+  const tracked = sh(`git diff --name-only ${root}`).split('\n');
+  const extra = sh('git ls-files --others --exclude-standard').split('\n');
+  return [...tracked, ...extra].map((l) => l.trim()).filter(Boolean)
+    .filter((f) => !f.startsWith('xp-run/') && !f.startsWith('.xp/') && !f.startsWith('.xp-engine/'));
+}
+
+
+// The test suite reads the build output of src/ - index.js and validator.js - which git
+// ignores, so no copy of the project has it. The gate builds it itself before it judges, and
+// builds it again each time, or the suite would judge the code as it was before this run.
+// Both are ignored by git, so the result the person gets stays the three files.
+function build(faults, always) {
+  if (!fs.existsSync('node_modules') && fs.existsSync('/opt/deps/node_modules')) fs.symlinkSync('/opt/deps/node_modules', 'node_modules');
+  if (!always && fs.existsSync('index.js') && fs.existsSync('validator.js')) return true;
+  for (const step of [['node_modules/.bin/babel', ['src', '-d', '.']],
+    [process.execPath, ['--require', '@babel/register', 'build-browser.js']]]) {
+    const r = cp.spawnSync(step[0], step[1], { encoding: 'utf8' });
+    if (r.status !== 0) {
+      faults.push(`src/: the project does not build (${step[0]} ${step[1].join(' ')})\n${(r.stdout || '') + (r.stderr || '')}`);
+      return false;
+    }
+  }
+  return true;
+}
+
+
+// --- 1. the fixtures are untouched -------------------------------------------------
+const shaFile = `xp-run/${brief}.testsha`;
+if (!fs.existsSync(shaFile)) {
+  console.log(`${shaFile}: missing - the fixtures step has not finished, so there is nothing to hold the pattern to`);
+  process.exit(1);
+}
+const want = fs.readFileSync(shaFile, 'utf8').trim();
+const now = sh(`sha256sum ${TEST}`).split(' ')[0];
+if (want !== now) faults.push(`${TEST}: changed since the fixtures step left it - put it back as it was, the pattern must pass those fixtures, not fixtures made to fit it`);
+
+// --- 2. exactly the three files changed ---------------------------------------------
+const changed = changedFiles();
+const three = [SRC, README, TEST];
+for (const f of three) if (!changed.includes(f)) faults.push(`${f}: not changed - all three of ${three.join(', ')} belong to the answer`);
+for (const f of changed) if (!three.includes(f)) faults.push(`${f}: changed, but only ${three.join(', ')} may be`);
+
+// --- 3. the locale, where the file keeps its locales --------------------------------
+function keysOf(text, what) {
+  const open = text.indexOf('{', text.indexOf('const patterns = '));
+  if (open < 0) throw new Error(`${what}: the patterns object is gone`);
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') { depth--; if (depth === 0) return (text.slice(open, i).match(/^ {2}([A-Za-z]{2}):/gm) || []).map((l) => l.trim().slice(0, 2)); }
+  }
+  throw new Error(`${what}: the patterns object is not closed`);
+}
+let locale = null;
+try {
+  const fx = fs.readFileSync(TEST, 'utf8');
+  const anchor = fx.indexOf("it('should validate postal code'");
+  const head = was(TEST);
+  const mine = [...fx.slice(anchor).matchAll(/locale: '([A-Z]{2})'/g)].map((m) => m[1]);
+  const old = [...head.slice(head.indexOf("it('should validate postal code'")).matchAll(/locale: '([A-Z]{2})'/g)].map((m) => m[1]);
+  locale = mine.find((l) => !old.includes(l)) || null;
+} catch (e) { faults.push(`${TEST}: ${e.message}`); }
+
+if (!locale) faults.push(`${TEST}: no new locale is in the fixtures - the fixtures step has to run first`);
+
+if (locale) try {
+  const src = fs.readFileSync(SRC, 'utf8');
+  const keys = keysOf(src, SRC);
+  const before = keysOf(was(SRC), 'the project as it was');
+  if (!keys.includes(locale)) {
+    faults.push(`${SRC}: ${locale} is not a key of patterns - the fixtures ask for it`);
+  } else {
+    const rest = keys.filter((k) => k !== locale);
+    if (rest.join(',') !== before.join(',')) faults.push(`${SRC}: add ${locale} and change no other key of patterns (${before.length} keys before, ${keys.length} now)`);
+    // The keys are alphabetical but for a few old slips (LK, MT), so only the new key's own
+    // place is judged: between the key before it and the key after it.
+    const i = keys.indexOf(locale);
+    const prev = keys[i - 1];
+    const after = keys[i + 1];
+    if ((prev && prev > locale) || (after && after < locale)) {
+      const sorted = keys.slice().sort();
+      faults.push(`${SRC}: ${locale} stands between ${prev || 'the start'} and ${after || 'the end'} - it belongs in its alphabetical place, between ${sorted[sorted.indexOf(locale) - 1] || 'the start'} and ${sorted[sorted.indexOf(locale) + 1] || 'the end'}`);
+    }
+  }
+  if (!/export const locales = Object\.keys\(patterns\)/.test(src)) faults.push(`${SRC}: the line exporting locales from Object.keys(patterns) must stay as it is`);
+
+  // the README's own locale list for isPostalCode
+  const line = fs.readFileSync(README, 'utf8').split('\n').find((l) => l.includes('**isPostalCode(str, locale)**'));
+  if (!line) {
+    faults.push(`${README}: the isPostalCode row is gone`);
+  } else {
+    const list = (line.match(/`\[([^\]]+)\]`/) || [])[1];
+    const codes = list ? list.split(',').map((c) => c.trim().replace(/'/g, '')) : [];
+    const j = codes.indexOf(locale);
+    if (j < 0) faults.push(`${README}: the isPostalCode locale list does not name ${locale}`);
+    else if ((codes[j - 1] && codes[j - 1] > locale) || (codes[j + 1] && codes[j + 1] < locale)) {
+      faults.push(`${README}: in the isPostalCode locale list ${locale} stands between ${codes[j - 1] || 'the start'} and ${codes[j + 1] || 'the end'} - it belongs in its alphabetical place`);
+    }
+  }
+} catch (e) { faults.push(`${SRC}: ${e.message}`); }
+
+if (!fs.existsSync(`xp-run/${brief}.pattern.md`) || !fs.readFileSync(`xp-run/${brief}.pattern.md`, 'utf8').trim()) {
+  faults.push(`xp-run/${brief}.pattern.md: say in a line or two what the pattern accepts and why it is that shape`);
+}
+
+// --- 4. the slow ones, only when the rest holds --------------------------------------
+if (!faults.length && build(faults, true)) {
+  // test/clientSide.test.js is about the browser bundles, which git ignores and so no copy of
+  // the project has: it can neither be linted nor run here, and the run never touches it.
+  const lint = cp.spawnSync('node_modules/.bin/eslint', ['src', 'test/validators.test.js'], { encoding: 'utf8' });
+  if (lint.status !== 0) faults.push(`eslint refuses the change\n${(lint.stdout || '') + (lint.stderr || '')}`);
+  else {
+    const mocha = cp.spawnSync('node_modules/.bin/mocha', ['--require', '@babel/register', '--reporter', 'dot', '--recursive', '--ignore', 'test/clientSide.test.js', 'test'], { encoding: 'utf8' });
+    if (mocha.status !== 0) faults.push(`the test suite is red\n${((mocha.stdout || '') + (mocha.stderr || '')).split('\n').slice(-60).join('\n')}`);
+  }
+}
+
+if (faults.length) { console.log(faults.join('\n')); process.exit(1); }
+console.log(`pattern: ${locale} added to patterns and to the README list, eslint clean, the whole suite green`);

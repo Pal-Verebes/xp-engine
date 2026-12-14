@@ -1,0 +1,17 @@
+#!/bin/sh
+# Above the fixtures step's prompt: the request itself, and where the fixtures live.
+set -eu
+B="${BRIEF_NAME:-$(ls xp-run/in | head -1 | sed 's/\.[^.]*$//')}"
+echo "=== the request: xp-run/in/$B.md ==="
+cat "xp-run/in/$B.md"
+echo
+echo "=== test/validators.test.js: the isPostalCode fixtures ==="
+L=$(grep -n "it('should validate postal code'" test/validators.test.js | cut -d: -f1)
+E=$(awk -v s="$L" 'NR>s && /^    \];$/ {print NR; exit}' test/validators.test.js)
+echo "the array stands between line $((L + 1)) and line $E. Its blocks, in the order they are in:"
+sed -n "${L},${E}p" test/validators.test.js | grep -o "locale: '[A-Z][A-Z]'" | paste -sd' '
+echo
+echo "the last block in it, as an example of the form (new blocks have gone to the end):"
+awk -v s="$L" -v e="$E" 'NR>=s && NR<=e && /^      \{$/ {b=NR} END {print b}' test/validators.test.js > /tmp/.b 2>/dev/null || true
+B2=$(awk -v s="$L" -v e="$E" 'NR>=s && NR<=e && /^      \{$/ {b=NR} END {print b}' test/validators.test.js)
+sed -n "${B2},$((E - 1))p" test/validators.test.js

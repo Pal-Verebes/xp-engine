@@ -1,0 +1,16 @@
+ARG BASE
+FROM $BASE
+
+# The project's dev tools (eslint 4, mocha 6, @babel/register) are installed once, here,
+# from copies of the files that say what to install. node_modules is ignored by git, so no
+# copy of the project ever has it; every check links this folder in before it runs a tool.
+# The copies are named deps-* because package-lock.json is ignored by git in this project.
+ENV npm_config_cache=/opt/npm-cache
+ENV npm_config_update_notifier=false
+
+COPY deps-package.json /opt/deps/package.json
+COPY deps-package-lock.json /opt/deps/package-lock.json
+
+RUN cd /opt/deps \
+ && npm ci --no-audit --no-fund --legacy-peer-deps \
+ && chmod -R a+rwX /opt/deps /opt/npm-cache

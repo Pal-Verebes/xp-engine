@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+// Step "fixtures": one fixture block added to the isPostalCode fixtures, nothing else.
+'use strict';
+const fs = require('fs');
+const cp = require('child_process');
+
+const TEST = 'test/validators.test.js';
+const SRC = 'src/lib/isPostalCode.js';
+const faults = [];
+const brief = process.env.BRIEF_NAME || (fs.existsSync('xp-run/in') ? fs.readdirSync('xp-run/in')[0].replace(/\.[^.]*$/, '') : 'input');
+const sh = (c) => cp.execSync(c, { encoding: 'utf8' });
+
+// The engine commits each step that passes, so HEAD moves under the run: what the whole run
+// changed is what differs from its first commit. The run's own files - xp-run/ and the
+// engine's .xp/ - are no concern of this check.
+const root = sh('git rev-list --max-parents=0 HEAD').trim().split('\n').pop();
+const was = (path) => sh(`git show ${root}:${path}`);
+function changedFiles() {
+  const tracked = sh(`git diff --name-only ${root}`).split('\n');
+  const extra = sh('git ls-files --others --exclude-standard').split('\n');
+  return [...tracked, ...extra].map((l) => l.trim()).filter(Boolean)
+    .filter((f) => !f.startsWith('xp-run/') && !f.startsWith('.xp/') && !f.startsWith('.xp-engine/'));
+}
+
+
+// The test suite reads the build output of src/ - index.js and validator.js - which git
+// ignores, so no copy of the project has it. The gate builds it itself before it judges, and
+// builds it again each time, or the suite would judge the code as it was before this run.
+// Both are ignored by git, so the result the person gets stays the three files.
+function build(faults, always) {
+  if (!fs.existsSync('node_modules') && fs.existsSync('/opt/deps/node_modules')) fs.symlinkSync('/opt/deps/node_modules', 'node_modules');
+  if (!always && fs.existsSync('index.js') && fs.existsSync('validator.js')) return true;
+  for (const step of [['node_modules/.bin/babel', ['src', '-d', '.']],
+    [process.execPath, ['--require', '@babel/register', 'build-browser.js']]]) {
+    const r = cp.spawnSync(step[0], step[1], { encoding: 'utf8' });
+    if (r.status !== 0) {
+      faults.push(`src/: the project does not build (${step[0]} ${step[1].join(' ')})\n${(r.stdout || '') + (r.stderr || '')}`);
+      return false;
+    }
+  }
+  return true;
+}
+
+
+// --- the fixtures array, block by block, as text -----------------------------------
+function literal(text, what) {
+  const anchor = text.indexOf("it('should validate postal code'");
+  if (anchor < 0) throw new Error(`${what}: the postal code test block is gone`);
+  const open = text.indexOf('[', text.indexOf('const fixtures = [', anchor));
+  let depth = 0, q = null;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+    if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') { depth--; if (depth === 0) return text.slice(open, i + 1); }
+  }
+  throw new Error(`${what}: the fixtures array is not closed`);
+}
+function blocks(lit, what) {
+  const out = [];
+  let depth = 0, q = null, start = -1;
+  for (let i = 1; i < lit.length - 1; i++) {
+    const c = lit[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+    if (c === '{' || c === '[') { if (depth === 0) start = i; depth++; }
+    else if (c === '}' || c === ']') { depth--; if (depth === 0) out.push(lit.slice(start, i + 1)); }
+  }
+  if (!out.length) throw new Error(`${what}: no fixture blocks found`);
+  return out;
+}
+const value = (block) => new Function(`return (${block});`)();
+
+// --- 1. only the test file changed -------------------------------------------------
+const changed = changedFiles();
+if (!changed.length) faults.push(`${TEST}: nothing has been added yet - one fixture block for the new locale is missing`);
+for (const f of changed) if (f !== TEST) faults.push(`${f}: changed, but this step may only change ${TEST}`);
+
+// --- 2. exactly one block added, the others untouched ------------------------------
+let added = null;
+if (!faults.length) {
+  const now = blocks(literal(fs.readFileSync(TEST, 'utf8'), TEST), TEST);
+  const before = blocks(literal(was(TEST), 'the project as it was'), 'the project as it was');
+  const same = (i) => now.filter((_, j) => j !== i).join('\u0000') === before.join('\u0000');
+  const at = now.length === before.length + 1 ? now.findIndex((_, i) => same(i)) : -1;
+  if (at < 0) {
+    faults.push(`${TEST}: add exactly one fixture block and leave every other block byte for byte as it was (${before.length} blocks before, ${now.length} now)`);
+  } else {
+    added = value(now[at]);
+  }
+}
+
+// --- 3. what the block must hold ---------------------------------------------------
+let tokenFaults = [];
+if (added) {
+  const { locale, valid, invalid } = added;
+  const str = (a) => Array.isArray(a) && a.every((e) => typeof e === 'string');
+  if (typeof locale !== 'string' || !/^[A-Z]{2}$/.test(locale)) {
+    faults.push(`${TEST}: the new block's locale must be two upper case letters, not ${JSON.stringify(locale)}`);
+  } else {
+    const keys = (fs.readFileSync(SRC, 'utf8').match(/^ {2}([A-Z]{2}):/gm) || []).map((l) => l.trim().slice(0, 2));
+    if (keys.includes(locale)) faults.push(`${SRC}: ${locale} is already known - this request is for a locale isPostalCode does not have`);
+  }
+  if (!str(valid) || !str(invalid)) faults.push(`${TEST}: the new block needs a valid and an invalid list, strings only`);
+  else {
+    if (valid.length < 4) faults.push(`${TEST}: the new block has ${valid.length} valid codes, at least 4 are wanted`);
+    if (invalid.length < 4) faults.push(`${TEST}: the new block has ${invalid.length} invalid codes, at least 4 are wanted`);
+    for (const list of [['valid', valid], ['invalid', invalid]]) {
+      const seen = new Set();
+      for (const e of list[1]) {
+        if (seen.has(e)) faults.push(`${TEST}: ${JSON.stringify(e)} is twice in the ${list[0]} list`);
+        seen.add(e);
+      }
+    }
+    for (const e of valid) if (invalid.includes(e)) faults.push(`${TEST}: ${JSON.stringify(e)} is in the valid and in the invalid list`);
+
+    // every code-like example the request gives must appear in one of the two lists
+    const req = fs.readFileSync(`xp-run/in/${brief}.md`, 'utf8');
+    const excused = new Map();
+    const exf = `xp-run/${brief}.exceptions.txt`;
+    if (fs.existsSync(exf)) {
+      for (const line of fs.readFileSync(exf, 'utf8').split('\n')) {
+        const m = line.match(/^\s*(\S[^:]*?)\s*:\s*(\S.*)$/);
+        if (m) excused.set(m[1].toLowerCase(), m[2]);
+      }
+    }
+    const want = new Set();
+    for (const m of req.matchAll(/["`]([^"`\n]{3,})["`]/g)) want.add(m[1]);
+    for (const w of req.replace(/["`][^"`\n]*["`]/g, ' ').split(/\s+/)) {
+      const t = w.replace(/^[(["'`]+|[.,;:!?)"'`]+$/g, '');
+      if (t.length >= 4 && /^[A-Za-z0-9]+$/.test(t) && /\d/.test(t)) want.add(t);
+    }
+    const have = new Set([...valid, ...invalid].map((e) => e.toLowerCase()));
+    for (const t of want) {
+      if (have.has(t.toLowerCase()) || excused.has(t.toLowerCase())) continue;
+      tokenFaults.push(`${TEST}: the request's example ${JSON.stringify(t)} is in neither list - put a code that holds it in one of them, or write a line "${t}: <why not>" in ${exf}`);
+    }
+  }
+}
+faults.push(...tokenFaults);
+
+// --- 4. the note, and then the slow one: lint --------------------------------------
+if (!fs.existsSync(`xp-run/${brief}.fixtures.md`) || !fs.readFileSync(`xp-run/${brief}.fixtures.md`, 'utf8').trim()) {
+  faults.push(`xp-run/${brief}.fixtures.md: say in a line or two what you added and what you read out of the request`);
+}
+if (!faults.length && build(faults, false)) {
+  const lint = cp.spawnSync('node_modules/.bin/eslint', [TEST], { encoding: 'utf8' });
+  if (lint.status !== 0) faults.push(`${TEST}: eslint refuses it\n${(lint.stdout || '') + (lint.stderr || '')}`);
+}
+
+if (faults.length) { console.log(faults.join('\n')); process.exit(1); }
+
+// what step "pattern" may not touch: the file as this step leaves it
+const sum = cp.execSync(`sha256sum ${TEST}`, { encoding: 'utf8' }).split(' ')[0];
+fs.writeFileSync(`xp-run/${brief}.testsha`, `${sum}\n`);
+console.log(`fixtures: one block added for ${added.locale}, ${added.valid.length} valid, ${added.invalid.length} invalid; eslint clean`);

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Above the pattern step's prompt: the request, the fixture block that now judges it,
+# and where the patterns object and the README list stand.
+set -eu
+B="${BRIEF_NAME:-$(ls xp-run/in | head -1 | sed 's/\.[^.]*$//')}"
+echo "=== the request: xp-run/in/$B.md ==="
+cat "xp-run/in/$B.md"
+echo
+echo "=== the fixture block the first step added (git diff) ==="
+git diff -- test/validators.test.js
+echo
+echo "=== src/lib/isPostalCode.js: the shared patterns and the first keys ==="
+sed -n '1,20p' src/lib/isPostalCode.js
+echo "..."
+echo "=== README.md: the isPostalCode locale list ==="
+grep -n '\*\*isPostalCode(str, locale)\*\*' README.md | cut -c1-400

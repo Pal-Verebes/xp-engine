@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "name": "colombia",
+      "input": "cases/colombia.md",
+      "before": {
+        "without": [],
+        "with": {
+          "src/lib/isPostalCode.js": "cases/isPostalCode.js",
+          "test/validators.test.js": "cases/validators.test.js",
+          "README.md": "cases/README.md"
+        }
+      }
+    }
+  ]
+}

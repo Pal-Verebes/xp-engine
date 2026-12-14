@@ -1,0 +1,57 @@
+#!/bin/sh
+# The last step: put the run's own files away and leave the one note the person reads.
+set -eu
+B="${BRIEF_NAME:-$(ls xp-run/in | head -1 | sed 's/\.[^.]*$//')}"
+mkdir -p xp-run/done
+
+for f in "xp-run/$B.fixtures.md" "xp-run/$B.pattern.md" "xp-run/$B.exceptions.txt" "xp-run/$B.testsha" "xp-run/briefs/$B.md"; do
+  [ -f "$f" ] && mv "$f" "xp-run/done/$(basename "$f")"
+done
+
+# The engine commits each step that passed, so the whole run is what differs from its first commit.
+ROOT=$(git rev-list --max-parents=0 HEAD | tail -1)
+DIFF="git diff $ROOT --"
+
+LOCALE=$($DIFF src/lib/isPostalCode.js | sed -n "s/^+ \{2\}\([A-Z][A-Z]\):.*/\1/p" | head -1)
+
+{
+  echo "# $B"
+  echo
+  echo "## What was made"
+  echo
+  if [ -n "$LOCALE" ]; then
+    echo "The locale $LOCALE, in three files:"
+  else
+    echo "Three files:"
+  fi
+  echo
+  git diff --stat "$ROOT" -- src/lib/isPostalCode.js test/validators.test.js README.md | sed 's/^/    /'
+  echo
+  echo "The pattern:"
+  $DIFF src/lib/isPostalCode.js | sed -n 's/^+\(  [A-Z][A-Z]:.*\)/    \1/p'
+  echo
+  echo "The fixtures, as the first step left them, before any pattern was written:"
+  $DIFF test/validators.test.js | grep -v '^+++' | sed -n "s/^+\(.*\)/    \1/p" | head -60
+  echo
+  echo "Nothing is committed and nothing is staged: the three files sit changed in your checkout."
+  echo
+  echo "## What is still open"
+  echo
+  if [ -f "xp-run/done/$B.exceptions.txt" ]; then
+    echo "The first step claimed these examples of the request are no codes, and the check took it:"
+    echo
+    sed 's/^/    /' "xp-run/done/$B.exceptions.txt"
+    echo
+  fi
+  echo "Nobody checked, and nothing in the project can:"
+  echo
+  echo "  - whether the example codes are genuine codes of that country"
+  echo "  - whether the pattern accepts every real code, or only the ones in the fixtures"
+  echo "  - whether it is the right generalisation of the examples rather than the narrowest one"
+  echo
+  echo "CHANGELOG.md and the browser bundles are untouched: maintainers write the one and release builds the other."
+  [ -f "xp-run/done/$B.fixtures.md" ] && { echo; echo "## What the steps said"; echo; sed 's/^/    /' "xp-run/done/$B.fixtures.md"; }
+  [ -f "xp-run/done/$B.pattern.md" ] && { echo; sed 's/^/    /' "xp-run/done/$B.pattern.md"; }
+} > xp-run/done/note.md
+
+echo "close: xp-run/done/note.md written, the run's own files are in xp-run/done/"

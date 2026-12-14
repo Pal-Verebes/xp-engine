@@ -1,0 +1,23 @@
+{
+  "name": "validator-request",
+  "briefs": "xp-run/briefs",
+  "doctor": "deps-doctor",
+  "steps": [
+    { "name": "fixtures",
+      "prompt": "prompts/fixtures.md",
+      "agent": "writer",
+      "reads": ["xp-run/in", "test/validators.test.js"],
+      "writes": ["test/validators.test.js", "xp-run/$BRIEF_NAME.fixtures.md", "xp-run/$BRIEF_NAME.exceptions.txt"],
+      "context": "show-request",
+      "gate": "fixtures-ok" },
+    { "name": "pattern",
+      "prompt": "prompts/pattern.md",
+      "agent": "writer",
+      "reads": ["xp-run/in", "test/validators.test.js", "src/lib/isPostalCode.js", "README.md"],
+      "writes": ["src/lib/isPostalCode.js", "README.md", "xp-run/$BRIEF_NAME.pattern.md"],
+      "context": "show-fixture",
+      "gate": "pattern-ok" },
+    { "name": "close",
+      "gate": "close" }
+  ]
+}

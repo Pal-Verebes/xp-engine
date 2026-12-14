@@ -1,0 +1,32 @@
+#!/bin/sh
+# Are the dev tools in the image still the ones the project asks for?
+# Compares the project's manifests with the copies the image was built from.
+set -u
+S=".xp-engine/sandbox"
+bad=0
+
+check() {
+  project="$1"; copy="$S/$2"
+  if [ ! -f "$copy" ]; then
+    echo "doctor: $copy is missing - the image has nothing to be built from"
+    bad=1
+    return
+  fi
+  # package-lock.json is ignored by git, so a copy of the project does not carry it:
+  # there is then nothing to compare it against.
+  [ -f "$project" ] || return
+  cmp -s "$project" "$copy" && return
+  echo "doctor: $project differs from $copy - copy it over and build the container again"
+  bad=1
+}
+
+check package.json deps-package.json
+check package-lock.json deps-package-lock.json
+
+if [ ! -d /opt/deps/node_modules ]; then
+  echo "doctor: /opt/deps/node_modules is not in the image - build the container again"
+  bad=1
+fi
+
+[ "$bad" -eq 0 ] && echo "doctor: the image's dev tools match package.json and package-lock.json"
+exit "$bad"
