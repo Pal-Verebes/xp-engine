@@ -1,0 +1,6 @@
+#!/bin/sh
+# Step 4 has nothing to do when the reader took the note.
+f="xp-run/$BRIEF_NAME.review.md"
+[ -f "$f" ] || exit 1
+head -n 5 "$f" | grep -qi '^[[:space:]]*taken' || exit 1
+echo "the reader took the note: nothing to repair"

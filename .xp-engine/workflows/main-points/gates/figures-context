@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// Above step 2's prompt: the month, its three tables whole, the rest of its
+// figure files by name, and the past notes, newest first.
+import fs from 'node:fs';
+import { join, relative } from 'node:path';
+import { figuresDir, guard, longName, month, root, tableFile } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const dir = figuresDir(m);
+  process.stdout.write(`The month is ${m} (${longName(m)}).\n\n`);
+  for (const n of [1, 2, 3]) {
+    const f = tableFile(dir, n);
+    process.stdout.write(`--- ${relative(root, f)}\n${fs.readFileSync(f, 'utf-8').trim()}\n\n`);
+  }
+  const tables = [1, 2, 3].map(n => tableFile(dir, n));
+  const rest = fs.readdirSync(dir).filter(f => f.endsWith('.csv') && !tables.includes(join(dir, f))).sort();
+  process.stdout.write(`The other figure files of figures/${m}/, each a chart's data:\n`);
+  for (const f of rest) {
+    process.stdout.write(`- figures/${m}/${f}: ${label(join(dir, f))}\n`);
+  }
+  const notes = fs.readdirSync(join(root, 'main points')).filter(f => f.endsWith('.md')).sort().reverse().slice(0, 6);
+  process.stdout.write(`\nThe notes already written, newest first: ${notes.map(f => `main points/${f}`).join(', ') || 'none'}\n`);
+});
+
+// A figure's number stands on its first line, its title on the next.
+function label(path) {
+  const lines = fs.readFileSync(path, 'utf-8').split('\n').map(l => l.replace(/^"/, '').replace(/[",\s]+$/, '').trim()).filter(Boolean);
+  return lines.slice(0, 2).join(' — ').slice(0, 150);
+}

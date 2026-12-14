@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "2025-11",
+      "input": "cases/2025-11.txt",
+      "before": {
+        "without": [
+          "main points/2025-11.md"
+        ],
+        "with": {}
+      }
+    },
+    {
+      "name": "2025-12",
+      "input": "cases/2025-12.txt",
+      "before": {
+        "without": [
+          "main points/2025-12.md"
+        ],
+        "with": {}
+      }
+    },
+    {
+      "name": "2026-01",
+      "input": "cases/2026-01.txt",
+      "before": {
+        "without": [
+          "main points/2026-01.md"
+        ],
+        "with": {}
+      }
+    },
+    {
+      "name": "2026-03",
+      "input": "cases/2026-03.txt",
+      "before": {
+        "without": [
+          "main points/2026-03.md"
+        ],
+        "with": {}
+      }
+    },
+    {
+      "name": "2026-04",
+      "input": "cases/2026-04.txt",
+      "before": {
+        "without": [
+          "main points/2026-04.md"
+        ],
+        "with": {}
+      }
+    },
+    {
+      "name": "2026-06",
+      "input": "cases/2026-06.txt",
+      "before": {
+        "without": [
+          "main points/2026-06.md"
+        ],
+        "with": {}
+      }
+    }
+  ]
+}

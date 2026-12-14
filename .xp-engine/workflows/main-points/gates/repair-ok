@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// Step 4. The note still holds the month's own figures; the verdict is untouched;
+// the note changed if and only if the reader refused it.
+import fs from 'node:fs';
+import { changed, checkNote, exceptions, figuresDir, guard, month, notePath, runFile, sha, done } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const faults = [];
+  const stray = changed().filter(p => p !== `main points/${m}.md`);
+  if (stray.length) faults.push(`only "main points/${m}.md" may change; these changed too: ${stray.join(', ')}`);
+  faults.push(...checkNote(figuresDir(m), m, notePath(m), exceptions()));
+
+  const review = runFile('review.md');
+  const where = `xp-run/${process.env.BRIEF_NAME}.review.md`;
+  if (!fs.existsSync(review)) faults.push(`${where} is gone: the verdict stays as step 3 left it`);
+  else {
+    const kept = runFile('review.sha');
+    if (fs.existsSync(kept) && fs.readFileSync(kept, 'utf-8').trim() !== sha(review)) {
+      faults.push(`${where} changed: the verdict stays as step 3 left it`);
+    }
+    const refused = /^\s*refused/i.test(fs.readFileSync(review, 'utf-8'));
+    const noteKept = runFile('note.sha');
+    if (fs.existsSync(noteKept)) {
+      const same = fs.readFileSync(noteKept, 'utf-8').trim() === sha(notePath(m));
+      if (refused && same) faults.push(`${where} refused the note and main points/${m}.md is unchanged: answer every line of the refusal`);
+      if (!refused && !same) faults.push(`${where} took the note, so main points/${m}.md must stay as step 2 left it`);
+    }
+  }
+  done(faults);
+});

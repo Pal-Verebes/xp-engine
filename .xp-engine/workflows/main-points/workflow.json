@@ -1,0 +1,21 @@
+{
+  "name": "main-points",
+  "briefs": "xp-run/briefs",
+  "sandbox": false,
+  "steps": [
+    { "name": "hide", "gate": "hidden" },
+    { "name": "write", "prompt": "prompts/write.md", "agent": "writer",
+      "reads": ["figures", "main points", "xp-run"],
+      "writes": ["main points/$BRIEF_NAME.md", "xp-run/$BRIEF_NAME.notes.md"],
+      "context": "figures-context", "gate": "note-ok" },
+    { "name": "review", "prompt": "prompts/review.md", "agent": "writer",
+      "reads": ["figures", "main points", "xp-run"],
+      "writes": ["xp-run/$BRIEF_NAME.review.md"],
+      "context": "review-context", "gate": "review-ok" },
+    { "name": "repair", "prompt": "prompts/repair.md", "agent": "writer",
+      "reads": ["figures", "main points", "xp-run"],
+      "writes": ["main points/$BRIEF_NAME.md", "xp-run/$BRIEF_NAME.notes.md"],
+      "context": "repair-context", "skip": "nothing-refused", "gate": "repair-ok" },
+    { "name": "close", "gate": "close" }
+  ]
+}

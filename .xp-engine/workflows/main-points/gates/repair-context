@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// Above step 4's prompt: the verdict, the note it judged, and the three tables.
+import fs from 'node:fs';
+import { relative } from 'node:path';
+import { figuresDir, guard, longName, month, notePath, root, runFile, tableFile } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const review = runFile('review.md');
+  process.stdout.write(`The month is ${m} (${longName(m)}).\n\n--- xp-run/${process.env.BRIEF_NAME}.review.md, the reader's verdict\n`);
+  process.stdout.write(`${fs.existsSync(review) ? fs.readFileSync(review, 'utf-8').trim() : '(none)'}\n\n`);
+  process.stdout.write(`--- main points/${m}.md, as it stands\n${fs.readFileSync(notePath(m), 'utf-8').trim()}\n\n`);
+  const dir = figuresDir(m);
+  for (const n of [1, 2, 3]) {
+    const f = tableFile(dir, n);
+    process.stdout.write(`--- ${relative(root, f)}\n${fs.readFileSync(f, 'utf-8').trim()}\n\n`);
+  }
+});

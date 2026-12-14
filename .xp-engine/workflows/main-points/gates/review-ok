@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// Step 3. The reader left a well-formed verdict and changed nothing at all.
+import fs from 'node:fs';
+import { changed, guard, month, notePath, runFile, sha, done } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const faults = [];
+  const path = runFile('review.md');
+  const where = `xp-run/${process.env.BRIEF_NAME}.review.md`;
+  if (!fs.existsSync(path)) {
+    done([`${where} is not there: write "taken", or "refused" and one line a fault, each naming its bullet`]);
+  }
+  const lines = fs.readFileSync(path, 'utf-8').split('\n').map(l => l.trim()).filter(Boolean);
+  const verdict = (lines[0] ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  if (verdict !== 'taken' && verdict !== 'refused') {
+    faults.push(`${where}: the first line is "${lines[0] ?? ''}", and it must be "taken" or "refused"`);
+  }
+  if (verdict === 'refused' && !lines.slice(1).some(l => /bullet\s*[1-7]/i.test(l))) {
+    faults.push(`${where}: a refusal needs at least one line naming the bullet it faults, as "bullet 5: ..."`);
+  }
+  const stray = changed().filter(p => p !== `main points/${m}.md`);
+  if (stray.length) faults.push(`the reader may change no file of the person's; these changed: ${stray.join(', ')}`);
+  const kept = runFile('note.sha');
+  if (fs.existsSync(kept) && fs.readFileSync(kept, 'utf-8').trim() !== sha(notePath(m))) {
+    faults.push(`main points/${m}.md is not as step 2 left it: the reader reads it, step 4 changes it`);
+  }
+  if (!faults.length) fs.writeFileSync(runFile('review.sha'), `${sha(path)}\n`);
+  done(faults);
+});

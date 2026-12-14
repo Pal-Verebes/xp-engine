@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// Above step 3's prompt: the note as step 2 left it, the three tables, the other
+// figure files by name, and what the run has changed so far.
+import fs from 'node:fs';
+import { join, relative } from 'node:path';
+import { figuresDir, git, guard, longName, month, notePath, root, tableFile } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const dir = figuresDir(m);
+  process.stdout.write(`The month is ${m} (${longName(m)}).\n\n--- main points/${m}.md, as it was written\n`);
+  process.stdout.write(`${fs.readFileSync(notePath(m), 'utf-8').trim()}\n\n`);
+  for (const n of [1, 2, 3]) {
+    const f = tableFile(dir, n);
+    process.stdout.write(`--- ${relative(root, f)}\n${fs.readFileSync(f, 'utf-8').trim()}\n\n`);
+  }
+  const tables = [1, 2, 3].map(n => tableFile(dir, n));
+  const rest = fs.readdirSync(dir).filter(f => f.endsWith('.csv') && !tables.includes(join(dir, f))).sort();
+  process.stdout.write(`The other figure files of figures/${m}/, where a subclass such as motor fuels is named:\n`);
+  for (const f of rest) {
+    process.stdout.write(`- figures/${m}/${f}: ${label(join(dir, f))}\n`);
+  }
+  const base = git('rev-list', '--max-parents=0', 'HEAD').trim().split('\n')[0];
+  process.stdout.write(`\n--- what the run has changed so far\n${git('diff', '--stat', base, '--', '.', ':!xp-run', ':!.xp-engine').trim() || 'nothing yet'}\n`);
+});
+
+// A figure's number stands on its first line, its title on the next.
+function label(path) {
+  const lines = fs.readFileSync(path, 'utf-8').split('\n').map(l => l.replace(/^"/, '').replace(/[",\s]+$/, '').trim()).filter(Boolean);
+  return lines.slice(0, 2).join(' — ').slice(0, 150);
+}

@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+// Step 1. Takes the month's own note out of the copy, so that a run on a past
+// month starts exactly as a run on a new one does, and says the figures are there.
+import fs from 'node:fs';
+import { changed, figuresDir, guard, month, notePath, done, longName, figures } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const note = notePath(m);
+  if (fs.existsSync(note)) fs.rmSync(note);
+  const faults = [];
+  if (fs.existsSync(note)) faults.push(`main points/${m}.md is still there`);
+  const dir = figuresDir(m);
+  if (!fs.existsSync(dir)) faults.push(`figures/${m}/ is not there: there are no figures for ${longName(m)}`);
+  else figures(dir, m);
+  const left = changed().filter(p => p !== `main points/${m}.md`);
+  if (left.length) faults.push(`these files changed and should not have: ${left.join(', ')}`);
+  done(faults);
+});

@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// The last step. Puts the run's own working files out of the way and leaves
+// note.md beside them: what was made, and what is still open.
+import fs from 'node:fs';
+import { basename, join } from 'node:path';
+import { changed, exceptions, guard, longName, month, notePath, root, done } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const name = process.env.BRIEF_NAME;
+  const faults = [];
+  if (!fs.existsSync(notePath(m))) faults.push(`main points/${m}.md is not there`);
+  const stray = changed().filter(p => p !== `main points/${m}.md`);
+  if (stray.length) faults.push(`nothing but "main points/${m}.md" may be left changed; these are: ${stray.join(', ')}`);
+  if (faults.length) done(faults);
+
+  const run = join(root, 'xp-run'), outDir = join(run, 'done');
+  fs.mkdirSync(outDir, { recursive: true });
+  const reviewText = (() => {
+    const p = join(run, `${name}.review.md`);
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf-8') : '';
+  })();
+  const notes = (() => {
+    const p = join(run, `${name}.notes.md`);
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf-8') : '';
+  })();
+
+  for (const f of fs.readdirSync(run)) {
+    if (f.startsWith(`${name}.`) && fs.statSync(join(run, f)).isFile()) fs.renameSync(join(run, f), join(outDir, f));
+  }
+  const brief = process.env.BRIEF;
+  if (brief && fs.existsSync(brief)) fs.renameSync(brief, join(outDir, basename(brief)));
+
+  const refusal = /^\s*refused/i.test(reviewText);
+  const lines = reviewText.split('\n').map(l => l.trim()).filter(l => /bullet\s*[1-7]/i.test(l));
+  const out = [`# ${longName(m)}`, '',
+    `Written: main points/${m}.md — the heading and seven bullets, every figure in`,
+    `bullets 1 to 4, 6 and 7 read off this month's own Table 1, Table 2 and Table 3.`, ''];
+  out.push('## Still open', '');
+  if (refusal) {
+    out.push('The reader refused the note and step 4 answered it. What was faulted:', '');
+    for (const l of lines) out.push(`- ${l}`);
+    out.push('', 'Whether each was truly answered is the reader\'s word, not a check\'s.', '');
+  } else {
+    out.push('The reader took the note; nothing was refused.', '');
+  }
+  const ex = exceptions().concat(notes.split('\n').filter(l => /^\s*exception\s*:/i.test(l)));
+  if (ex.length) {
+    out.push('Exceptions the writer claimed, and the checks let stand:', '');
+    for (const l of [...new Set(ex)]) out.push(`- ${l}`);
+    out.push('');
+  }
+  out.push('Nobody looked at: whether bullet 5 tells the most newsworthy story, the prose',
+    'and house style, or anything outside `figures/' + m + '/`.', '');
+  if (notes.trim()) out.push('## What the writer left', '', notes.trim(), '');
+  fs.writeFileSync(join(outDir, 'note.md'), `${out.join('\n')}\n`);
+  done([]);
+});

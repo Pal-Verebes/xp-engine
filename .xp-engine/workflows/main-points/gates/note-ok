@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// Step 2. Every figure in the note is the month's own and no bullet holds one
+// that is not; the note is the only file of the person's that changed.
+import fs from 'node:fs';
+import { changed, checkNote, exceptions, figuresDir, guard, month, notePath, runFile, sha, done } from './lib.mjs';
+
+guard(() => {
+  const m = month();
+  const faults = [];
+  const stray = changed().filter(p => p !== `main points/${m}.md`);
+  if (stray.length) faults.push(`only "main points/${m}.md" may change; these changed too: ${stray.join(', ')}`);
+  faults.push(...checkNote(figuresDir(m), m, notePath(m), exceptions()));
+  if (!faults.length) fs.writeFileSync(runFile('note.sha'), `${sha(notePath(m))}\n`);
+  done(faults);
+});
