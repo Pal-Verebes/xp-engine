@@ -1,0 +1,13 @@
+{
+  "name": "hello",
+  "briefs": "briefs",
+  "steps": [
+    { "name": "check", "gate": "ready" },
+    { "name": "draft", "prompt": "prompts/draft.md", "gate": "answer-ok", "fallback": "quote-ask" },
+    { "name": "extras", "parts": [
+      { "name": "summary", "prompt": "prompts/summary.md", "gate": "summary-ok", "fallback": "first-line" },
+      { "name": "count", "gate": "count-words" }
+    ] },
+    { "name": "archive", "gate": "archive" }
+  ]
+}

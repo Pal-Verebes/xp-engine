@@ -1,0 +1,6 @@
+#!/bin/sh
+# One step of a run in its own copy, the same plain words at every step: a person's "don't ask again" covers every argument, so it refuses all but a workflow inside a copy.
+root=$(cd "${XDG_CACHE_HOME:-$HOME/.cache}/xp/runs" && pwd -P) && copy=$(cd "$1" && pwd -P) || exit 2
+case "$#:$2" in 2: | 2:.* | 2:*/*) set --;; esac
+[ $# = 2 ] && [ "$(dirname "$(dirname "$copy")")" = "$root" ] && [ -f "$copy/.xp-engine/workflows/$2/workflow.json" ] || { echo 'Usage: xp-engine-step <run copy> <workflow>' >&2; exit 2; }
+cd "$copy" && exec node "$(dirname "$(readlink -f "$0")")/../dist/cli.js" "$2" step --verify --bg

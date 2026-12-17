@@ -1,0 +1,35 @@
+.NAME: &when
+  image: node:24
+  rules:
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "push"
+      changes: ['inbox/**/*']
+      when: always
+NAME:
+  <<: *when
+  image: IMAGE
+  environment: { name: xp-run, action: access }
+  resource_group: NAME
+  timeout: 2h
+  variables: { IS_SANDBOX: "1", GIT_DEPTH: "0" }
+  script:
+    - command -v claude || npm install -g @anthropic-ai/claude-code
+    - git clone -q --depth 1 --branch engine-vVERSION https://github.com/Pal-Verebes/xp-engine.git ~/xp-engine
+    - ~/xp-engine/bin/xp-engine NAME mark
+    - |
+      if [ -n "$FILE" ]; then set -- "$FILE"; else mapfile -d '' -t new < <(git diff -z --name-only --diff-filter=A "$CI_COMMIT_BEFORE_SHA" HEAD -- inbox); set -- "${new[@]}"; fi
+      ~/xp-engine/bin/xp-engine-ci NAME "$@"
+  artifacts: { when: always, paths: [xp-result/] }
+NAME-propose:
+  <<: *when
+  needs: [NAME]
+  environment: { name: xp-propose, action: access }
+  script:
+    - |
+      [ -s xp-result/result.patch ] || exit 0
+      git switch -c "NAME/$CI_PIPELINE_ID" && git apply --index xp-result/result.patch
+      git -c user.name=xp-engine -c user.email=xp-engine@localhost commit -q -m "Result of NAME"
+      git push -o merge_request.create -o merge_request.target="$CI_DEFAULT_BRANCH" "https://oauth2:$XP_PUSH_TOKEN@$CI_SERVER_HOST/$CI_PROJECT_PATH.git" HEAD

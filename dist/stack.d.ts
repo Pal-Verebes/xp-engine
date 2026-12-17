@@ -1,0 +1,12 @@
+import { type Compose, type Workflow } from './workflow.js';
+export type Resolved = Record<string, any>;
+export declare const stackName: (cwd: string) => string;
+export declare function started(resolved: Resolved, services: string[]): string[];
+export declare function pinnedSet(resolved: Resolved, cwd: string, compose: Compose): string[];
+export declare function freeze(resolved: Resolved, name: string, boxed: boolean, own?: Record<string, string>): Resolved;
+export declare function bindProblem(frozen: Resolved, cwd: string): string | null;
+export declare function fileProblem(cwd: string, compose: Compose, resolved: Resolved): string | null;
+export declare function prepareStack(cwd: string, spec: Compose, boxed: boolean, back: () => void): void;
+export declare function upStack(cwd: string, services: string[], build: boolean, limit?: number): void;
+export declare function withStack<T>(w: Pick<Workflow, 'compose' | 'sandbox'>, cwd: string, fn: () => T): T;
+export declare function stopStack(cwd: string): void;

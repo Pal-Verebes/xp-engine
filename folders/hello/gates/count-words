@@ -1,0 +1,3 @@
+#!/bin/sh
+# The deterministic part does its work in its gate: the answer's word count beside it.
+wc -w < "$BRIEF_NAME.answer.md" | tr -d ' ' > "$BRIEF_NAME.count.txt"

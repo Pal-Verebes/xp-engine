@@ -1,0 +1,3 @@
+#!/bin/sh
+# The draft's known-good path: the ask itself, quoted.
+{ printf '# Fallback\n\nThe draft did not land; the ask, quoted:\n\n'; cat "$BRIEF"; } > "$BRIEF_NAME.answer.md"

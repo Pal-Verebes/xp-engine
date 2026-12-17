@@ -1,0 +1,6 @@
+#!/bin/sh
+# Readiness: a title line and a non-empty Ask.
+fail=0
+head -1 "$BRIEF" | grep -q '^# [^ ]' || { echo "title: no title line"; fail=1; }
+awk '/^## Ask/{a=1;next} /^## /{a=0} a&&NF{n++} END{exit !n}' "$BRIEF" || { echo "ask: no ## Ask section"; fail=1; }
+exit $fail

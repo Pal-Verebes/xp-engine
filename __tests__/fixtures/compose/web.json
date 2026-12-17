@@ -1,0 +1,88 @@
+{
+  "name": "web",
+  "networks": {
+    "default": {
+      "name": "web_default",
+      "ipam": {}
+    }
+  },
+  "services": {
+    "api": {
+      "build": {
+        "context": "/CHECKOUT/api",
+        "dockerfile": "Dockerfile"
+      },
+      "command": null,
+      "container_name": "web_api",
+      "depends_on": {
+        "db": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "entrypoint": null,
+      "networks": {
+        "default": null
+      }
+    },
+    "db": {
+      "command": null,
+      "entrypoint": null,
+      "image": "postgres:16",
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "5432",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/CHECKOUT/db-init",
+          "target": "/docker-entrypoint-initdb.d",
+          "bind": {
+            "create_host_path": true
+          }
+        }
+      ]
+    },
+    "front": {
+      "build": {
+        "context": "/CHECKOUT/front",
+        "dockerfile": "Dockerfile",
+        "additional_contexts": {
+          "x": "/CHECKOUT/api"
+        }
+      },
+      "command": null,
+      "entrypoint": null,
+      "networks": {
+        "default": null
+      }
+    },
+    "mail": {
+      "command": null,
+      "entrypoint": null,
+      "image": "axllent/mailpit",
+      "networks": {
+        "default": null
+      }
+    }
+  },
+  "volumes": {
+    "data": {
+      "name": "web_data"
+    }
+  }
+}

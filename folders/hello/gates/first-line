@@ -1,0 +1,3 @@
+#!/bin/sh
+# The summary's known-good path: the answer's first non-blank line.
+grep -m1 . "$BRIEF_NAME.answer.md" > "$BRIEF_NAME.summary.md"

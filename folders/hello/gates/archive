@@ -1,0 +1,5 @@
+#!/bin/sh
+# The brief and its outputs move to done/<brief>/; a folder that exists refuses.
+d="done/$BRIEF_NAME"
+[ -e "$d" ] && { echo "done: $d exists"; exit 1; }
+mkdir -p "$d" && mv "$BRIEF" "$d/" && mv "$BRIEF_NAME.answer.md" "$d/answer.md" && mv "$BRIEF_NAME.summary.md" "$d/summary.md" && mv "$BRIEF_NAME.count.txt" "$d/count.txt"

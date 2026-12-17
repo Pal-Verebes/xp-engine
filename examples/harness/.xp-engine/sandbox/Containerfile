@@ -1,0 +1,6 @@
+# The project image: built on the engine's own (passed as BASE), with opencode installed.
+# Install with RUN; the engine builds with this folder as context, so files beside it can be COPYed in.
+# The box runs as your uid, not root: whatever a tool writes at run time must be writable by any user (`chmod -R a+rwX <dir>` in the RUN line), or pointed under $HOME at run time; never install under $HOME.
+ARG BASE
+FROM ${BASE}
+RUN npm install -g opencode-ai && rm -rf /root/.npm

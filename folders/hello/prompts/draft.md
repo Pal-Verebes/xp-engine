@@ -1,0 +1,1 @@
+Answer the brief's `## Ask`. Write the answer to `<name>.answer.md` in the project root, where `<name>` is the brief's file name without `.md` (`briefs/01-hello.md` → `01-hello.answer.md`): a `#` heading, then the answer in at least three lines, concrete, no TBD or TODO.

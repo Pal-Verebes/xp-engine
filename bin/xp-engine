@@ -1,0 +1,3 @@
+#!/bin/sh
+# The engine's command: node on the built CLI beside this script, wherever it is linked from.
+exec node "$(dirname "$(readlink -f "$0")")/../dist/cli.js" "$@"

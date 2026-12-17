@@ -1,0 +1,12 @@
+import { type Workflow } from './workflow.js';
+export declare const git: (cwd: string, args: string[], input?: string, env?: NodeJS.ProcessEnv) => string;
+export declare const NO_RECURSE: string[];
+export declare function gitList(cwd: string, args: string[], env?: NodeJS.ProcessEnv): string[];
+export declare const pathOf: (entry: string) => string;
+export declare const linksOf: (entries: string[]) => string[];
+export declare function unstageNewGitlinks(cwd: string, env?: NodeJS.ProcessEnv): void;
+export declare function hideOwn(cwd: string): void;
+export declare const OWN_LINE = "/.xp/";
+export declare const showOwn: (cwd: string, env?: NodeJS.ProcessEnv) => void;
+export declare function addOwned(cwd: string, dirs: string[], env?: NodeJS.ProcessEnv): void;
+export declare function commitAll(cwd: string, subject: string, w?: Pick<Workflow, 'owns'>): string;

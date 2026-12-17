@@ -1,0 +1,8 @@
+#!/bin/sh
+# The answer: present, at least three non-blank lines, no placeholder.
+f="$BRIEF_NAME.answer.md"
+[ -f "$f" ] || { echo "answer: $f missing"; exit 1; }
+fail=0
+[ "$(grep -c . "$f")" -ge 3 ] || { echo "answer: $f: fewer than three lines"; fail=1; }
+grep -qwE 'TBD|TODO' "$f" && { echo "placeholder: $f holds a placeholder"; fail=1; }
+exit $fail

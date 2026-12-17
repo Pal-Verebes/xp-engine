@@ -1,0 +1,15 @@
+#!/bin/sh
+# xp-engine-ci <workflow> <file>...: in a pipeline's checkout, one run a file, each in a copy of its own; leaves xp-result/: report.md, result.patch of the finished runs, a bundle of a stopped one's steps. Exit 0 when every run is done.
+bin=$(dirname "$(readlink -f "$0")")/xp-engine flow=$1 out=$(mktemp -d) code=0
+shift
+: > "$out/report.md"
+for f; do
+  copy=$("$bin" "$flow" start "$f") || { code=2; continue; }
+  copy=$(echo "$copy" | head -n 1) r=0
+  (cd "$copy" && "$bin" "$flow" run) || r=$?
+  { echo "## $f"; (cd "$copy" && "$bin" "$flow" report); cat "$(dirname "$copy")/halt.txt"; find "$copy/xp-run/done" -name note.md -exec cat {} +; } 2>/dev/null >> "$out/report.md"
+  [ $r != 0 ] || "$bin" "$flow" take "$copy" || r=2
+  [ $r = 0 ] || { code=$r; git -C "$copy" bundle create -q "$out/$(basename "$f").bundle" HEAD; }
+done
+git add -A && git diff --cached --binary HEAD > "$out/result.patch" && mv "$out" xp-result || exit 2
+exit $code

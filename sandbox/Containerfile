@@ -1,0 +1,5 @@
+# The engine's stock sandbox image, built by the engine as localhost/xp-engine-sandbox:<engine version> when missing:
+# node for the engine's proxy and the agents' Claude Code, python3 and procps for ordinary checks, curl for every outside call a workflow makes, git for a check that reads it (the box's .git is read-only and holds little or no history).
+FROM docker.io/library/node:22-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git procps python3 && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @anthropic-ai/claude-code && rm -rf /root/.npm

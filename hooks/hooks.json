@@ -1,0 +1,7 @@
+{ "hooks": {
+  "SubagentStop": [ { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/xp-engine\" stop-gate", "timeout": 270 } ] } ],
+  "SessionStart": [ { "matcher": "startup", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/node-version.mjs\"" } ] } ],
+  "PreToolUse": [
+    { "matcher": "*", "hooks": [ { "type": "command", "command": "i=$(cat) || exit 2; case \"$i\" in *'xp-engine:writer\"'*) printf '%s' \"$i\" | node \"${CLAUDE_PLUGIN_ROOT}/hooks/fence.mjs\" || exit 2;; esac", "timeout": 20, "onFailure": "block" } ] }
+  ]
+} }

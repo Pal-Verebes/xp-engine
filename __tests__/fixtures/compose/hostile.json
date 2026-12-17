@@ -1,0 +1,18 @@
+{
+  "name": "hostile",
+  "networks": { "default": { "name": "hostile_default", "ipam": {} } },
+  "services": {
+    "app": {
+      "build": { "context": "/CHECKOUT", "dockerfile": "Dockerfile", "additional_contexts": { "x": "/CHECKOUT/other" } },
+      "networks": { "default": null },
+      "volumes": [
+        { "type": "volume", "source": "opts", "target": "/a", "volume": {} },
+        { "type": "volume", "source": "ext", "target": "/b", "volume": {} }
+      ]
+    }
+  },
+  "volumes": {
+    "opts": { "name": "hostile_opts", "driver_opts": { "type": "none", "o": "bind", "device": "/etc" } },
+    "ext": { "name": "ext", "external": true }
+  }
+}

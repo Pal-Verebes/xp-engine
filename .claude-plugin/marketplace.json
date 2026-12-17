@@ -1,0 +1,1 @@
+{"name":"xp-engine","owner":{"name":"xp-engine"},"plugins":[{"name":"xp-engine","source":"./","description":"Build workflows by describing the work. Agents do the steps, programs check every result, and the engine commits only what passes."}]}

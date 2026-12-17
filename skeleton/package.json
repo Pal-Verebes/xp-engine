@@ -1,0 +1,22 @@
+{
+  "name": "xp-skeleton",
+  "version": "0.1.0",
+  "engines": { "node": ">=22" },
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -C .. build && tsc -p tsconfig.build.json && node -e \"require('fs').chmodSync('dist/cli.js',0o755)\"",
+    "test": "pnpm -C .. build && vitest run",
+    "typecheck": "pnpm -C .. build && tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": { "@xp/engine": "link:.." },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "eslint": "^10.10.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.70.0",
+    "vitest": "^2.1.0"
+  }
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# The summary: present, one non-blank line.
+f="$BRIEF_NAME.summary.md"
+[ -f "$f" ] || { echo "summary: $f missing"; exit 1; }
+[ "$(grep -c . "$f")" -eq 1 ] || { echo "summary: $f: not one line"; exit 1; }

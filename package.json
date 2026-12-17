@@ -1,0 +1,29 @@
+{
+  "name": "@xp/engine",
+  "version": "0.22.1",
+  "description": "The library behind the xp-engine Claude Code plugin: runs workflows whose steps are checked by programs.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pal-Verebes/xp-engine.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src hooks"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "eslint": "^10.10.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.70.0",
+    "vitest": "^2.1.0"
+  }
+}
