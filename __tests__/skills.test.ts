@@ -69,6 +69,18 @@ describe('the pipeline jobs', () => {
     expect(read('skills/run/github.yml')).toContain('--base "$BASE"');
   });
 
+  // GitHub keeps one pending run per group and cancels the one before; a trigger filtered by `if` skips run, not propose.
+  // GitLab cancels a pipeline on the branch whose jobs have not started yet when the next push lands.
+  it('let no GitLab push cancel a waiting run', () => {
+    expect(read('skills/run/gitlab.yml')).toMatch(/^workflow:\n  auto_cancel:\n    on_new_commit: none\n/m);
+  });
+
+  it('drop no waiting run, and propose nothing after a skipped one', () => {
+    const job = read('skills/run/github.yml');
+    expect(job).not.toMatch(/^concurrency:/m);
+    expect(job).toContain("if: ${{ !cancelled() && needs.run.result != 'skipped' }}");
+  });
+
   // The older ones cannot fetch a repository whose object names are SHA-256.
   it('take the actions a real runner was green on', () => {
     expect([...new Set(read('skills/run/github.yml').match(/actions\/[\w-]+@v\d+/g))].sort()).toEqual(['actions/checkout@v7', 'actions/download-artifact@v8', 'actions/upload-artifact@v7']);

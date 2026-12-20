@@ -3,7 +3,6 @@ on:
   workflow_dispatch: { inputs: { file: { description: The file to work on, required: true } } }
   push: { branches: [main], paths: ['inbox/**'] }
   # schedule: [{ cron: '0 6 1 * *' }]  # with the file it works on as FILE below
-concurrency: NAME
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -29,7 +28,7 @@ jobs:
         with: { name: xp-result, path: xp-result }
   propose:
     needs: run
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.run.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write, pull-requests: write }
     steps:

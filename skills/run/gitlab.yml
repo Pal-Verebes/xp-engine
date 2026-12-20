@@ -1,3 +1,7 @@
+# A push lands while a run waits: it waits on, never cancelled.
+workflow:
+  auto_cancel:
+    on_new_commit: none
 .NAME: &when
   image: node:24
   rules:

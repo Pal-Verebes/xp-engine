@@ -2,7 +2,7 @@
 
 GitHub or GitLab: the remote says it. Copy `${CLAUDE_PLUGIN_ROOT}/skills/run/github.yml` to `.github/workflows/<name>.yml`, or `gitlab.yml` beside it into their `.gitlab-ci.yml`. In it `NAME` becomes the workflow's name, `VERSION` the version in `${CLAUDE_PLUGIN_ROOT}/package.json`, `main` their main branch, `IMAGE` `node:24`, or `$CI_REGISTRY_IMAGE/xp-tools` where `.xp-engine/sandbox/Containerfile` is there. Change nothing else; commit and push nothing.
 
-It runs on each file newly pushed to `inbox/`, or on the one named when a person starts it, and proposes the result as a pull or merge request with the report. A stopped run makes the job red and leaves its finished steps in the job's files.
+It runs on each file newly pushed to `inbox/`, or on the one named when a person starts it, and proposes the result as a pull or merge request with the report. A stopped run makes the job red and leaves its finished steps in the job's files. Another trigger writes its input outside the checkout (`$RUNNER_TEMP`), or that file lands in the request too.
 
 Tell them what only they can do, once:
 - the workflow and the job file on the main branch
