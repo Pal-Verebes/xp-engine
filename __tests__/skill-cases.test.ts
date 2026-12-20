@@ -25,6 +25,8 @@ describe('cases.mjs', () => {
     expect(differ(before, theirs(dir))).toEqual([]);
     expect(refused(dir, 'hold', 'job', 'in')).toContain('is there already');
     expect(refused(dir, 'hold', 'other', 'in', 'case 12')).toBe('not in in: case 12\n');
+    put(dir, 'inbox/new.txt', 'waits in its own folder\n');
+    expect(cases(dir, 'hold', 'third', 'in', 'inbox/new.txt')).toContain('11 cases, 3 of them held back');
   });
 
   it('finds cases whose answer bears the same name with another ending, and folders with a dot in theirs', () => {
@@ -71,12 +73,14 @@ describe('cases.mjs', () => {
     expect((await take(dir, copy)).err).toBe('');
     ok(dir, 'rm', ['left.txt']);
     const before = theirs(dir);
+    expect(refused(dir, 'keep', '2026-12-22', copy)).toBe('no .xp-engine/workflows/2026-12-22\n');
+    expect(there(dir, '.xp-engine/workflows/2026-12-22')).toBe(false);
     expect(cases(dir, 'keep', 'job', copy)).toBe('kept as the case "new one.md"\n');
     cases(dir, 'keep', 'job', copy);
     expect(differ(before, theirs(dir))).toEqual([]);
     expect((JSON.parse(get(dir, `${FLOW}/cases.json`)) as { cases: unknown[] }).cases).toHaveLength(1);
     const again = await call(dir, [FLOW, 'start', 'new one.md']);
-    expect(again.err).toBe('');
+    expect(again.err).toContain('plays the past case "new one.md" again');
     expect([get(again.copy, 'list.txt'), get(again.copy, 'gone.txt'), there(again.copy, 'made.txt'), get(again.copy, 'xp-run/in/new one.md')]).toEqual(['old\n', 'was here\n', false, 'the wish\n']);
   });
 

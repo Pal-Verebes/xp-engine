@@ -27,7 +27,7 @@ const firstLine = path => (fs.statSync(path).isDirectory() ? named(path).slice(0
 
 function hold() {
   if (fs.existsSync(file)) fail(`${file} is there already`);
-  const names = named(at), parts = names.flatMap(n => besides(names, n)), all = names.filter(n => !parts.includes(n)), unknown = rest.filter(n => !all.includes(n));
+  const names = named(at), parts = names.flatMap(n => besides(names, n)), all = names.filter(n => !parts.includes(n)), unknown = rest.filter(n => !all.includes(n) && !fs.existsSync(n));
   if (unknown.length) fail(`not in ${at}: ${unknown.join(', ')}`);
   const done = all.filter(n => !rest.includes(n)), held = done.length < 5 ? [] : done.slice(-Math.floor(done.length / 3));
   write({ cases: [] });
@@ -45,6 +45,7 @@ function prove() {
 }
 
 function keep() {
+  if (!fs.existsSync(flow)) fail(`no ${flow}`);
   const { start, input } = JSON.parse(fs.readFileSync(join(dirname(at), 'run.json'), 'utf-8'));
   const git = (...args) => { const r = spawnSync('git', ['-C', at, ...args], { maxBuffer: 2 ** 30 }); return r.status ? fail(r.stderr.toString()) : r.stdout; };
   const own = join(flow, 'cases', input), all = read(), before = { without: [], with: {} };
