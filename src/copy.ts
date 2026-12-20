@@ -7,7 +7,7 @@ import { basename, dirname, extname, isAbsolute, join, normalize, relative, reso
 import { readSpec, shellStep } from './folder.js';
 import { accepted, governs, shipped, statOf, telling, walk, within, WORKFLOWS, type Project } from './mark.js';
 import { PROJECT_DIR } from './own-harness.js';
-import { boxNews, ENGINE_ROOT, sandboxSwitch, stockSandbox } from './sandbox.js';
+import { boxNews, ENGINE_ROOT, sandboxSwitch, sandboxUp, stockSandbox, stopSandbox } from './sandbox.js';
 import { isCopy, recordOf, RUN_BRIEFS, RUN_DIR, RUN_IN, runsDir, scratchPath } from './scratch.js';
 import { WORK_DIR } from './workflow.js';
 import { removeTree } from './workspace.js';
@@ -163,7 +163,7 @@ function earlier(open: string): string[] {
   return out;
 }
 
-// `start <file or case> [--large]`: the copy's path, then what was left out and which runs stopped; without a file only these.
+// `start <file or case> [--large]`: the copy's path alone, its notes (what was left out, which runs stopped) on stderr; without a file only those, as the answer.
 export function start(p: Project, [what, flag]: string[]): string {
   const stopped = earlier(p.open);
   if (!what) return `${stopped.join('\n') || 'every run of this project is finished'}\n`;
@@ -181,7 +181,9 @@ export function start(p: Project, [what, flag]: string[]): string {
     const some = left.length ? [`left out: ${left.slice(0, 20).join(', ')}${left.length > 20 ? ` and ${left.length - 20} more` : ''}`] : [];
     const news = boxNews(sandboxSwitch(readSpec(resolve(p.open, p.flow)).sandbox, stockSandbox(ENGINE_ROOT), copy));
     const past = kase ? [`plays the past case "${kase.name}" again, its own answer left out: there will be nothing to take`] : [];
-    return `${[copy, ...past, ...some, ...news, ...stopped].join('\n')}\n`;
+    const notes = [...past, ...some, ...news, ...stopped];
+    if (notes.length) process.stderr.write(`${notes.join('\n')}\n`);
+    return `${copy}\n`;
   } catch (e) { removeTree(run); throw e; }
 }
 
@@ -197,6 +199,8 @@ function runOf({ open }: Project, what = ''): { copy: string; run: Run } {
 // The run's files gone, its history kept: git's and the engine's.
 export function drop(p: Project, [what]: string[]): string {
   const { copy } = runOf(p, what);
+  // A box a killed check or doctor left behind goes with the copy.
+  if (sandboxUp(copy)) stopSandbox(copy);
   for (const f of fs.readdirSync(copy).filter(f => !['.git', WORK_DIR].includes(f))) removeTree(join(copy, f));
   return '';
 }
@@ -232,7 +236,7 @@ function write(to: string, bytes: Buffer, { mode, was }: Change): void {
   } catch (e) { fs.rmSync(half, { force: true }); throw e; }
 }
 
-// `take <copy>`: what the run changed laid into the project, all or none, a line each; the person commits.
+// `take <copy>`: what the run changed laid into the project, all or none, a line each; the person commits. The copy stays whole, so the paths the run named still lead somewhere, and goes with the week.
 export function take(p: Project, [what]: string[]): string {
   const { copy, run } = runOf(p, what), { open } = p;
   if (run.past) throw new Error(`this run played the past case "${run.past}" again: there is nothing to take`);
@@ -243,6 +247,5 @@ export function take(p: Project, [what]: string[]): string {
   const no = ours.map(c => unlaid(open, c)).filter(Boolean);
   if (no.length) throw new Error(`nothing was laid, as these are not as the run found them: ${no.join(', ')}. The run's files are in ${copy}`);
   for (const c of ours) if (NONE.test(c.sha)) fs.rmSync(join(open, c.file), { force: true }); else write(join(open, c.file), git(copy, ['cat-file', 'blob', c.sha]), c);
-  drop(p, [copy]);
   return ours.map(c => `${NONE.test(c.sha) ? 'deleted' : NONE.test(c.old) ? 'new' : 'changed'} ${c.file}\n`).join('');
 }

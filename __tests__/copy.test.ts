@@ -13,13 +13,21 @@ let INPUT: string;
 beforeEach(() => { const d = fresh('input'); put(d, 'input.txt', 'what came in\n'); INPUT = join(d, 'input.txt'); });
 async function began(dir: string, what = INPUT, env?: NodeJS.ProcessEnv): Promise<Said> {
   const r = await start(dir, what, env);
-  expect([r.code, r.err]).toEqual([0, '']);
+  expect([r.code, r.out.split('\n').length]).toEqual([0, 2]);
   return r;
 }
 const swap = (root: string, file: string, from: string, to: string): void => { expect(get(root, file)).toContain(from); fs.writeFileSync(join(root, file), get(root, file).replace(from, to)); };
 const everything = (copy: string): string => ok(copy, 'git', ['log', '-p', '--all', '--text', '--format=%B']) + ok(copy, 'git', ['cat-file', '--batch-all-objects', '--batch', '--buffer']);
 
 describe('start', () => {
+  it('copies the project, never the workflows folder it was called from', async () => {
+    const dir = nodeProject('inner'), inner = join(dir, '.xp-engine/workflows');
+    await call(inner, ['job', 'mark']);
+    const r = await call(inner, ['job', 'start', INPUT]);
+    expect(r.code).toBe(0);
+    expect(get(r.copy, 'packages/price/index.js')).toContain('a + b');
+  });
+
   it('makes a copy whose own tests see a break in it, the original as it was', async () => {
     const dir = nodeProject('node'), was = snap(dir), { copy } = await began(dir);
     expect(run(copy, process.execPath, ['--test']).status).toBe(0);
@@ -31,7 +39,7 @@ describe('start', () => {
   it('keeps a link inside the project, leaves out one that leaves it by name, and writes through none', async () => {
     const { dir, out } = linkProject('links'), was = snap(dir), theirs = snap(out), r = await began(dir);
     for (const l of ['inside', 'absolute', 'out-and-back', 'absolute-folder/data.txt']) expect(get(r.copy, l), l).toBe(get(dir, 'real/data.txt'));
-    for (const l of ['leaves', 'leaves-folder']) { expect(there(r.copy, l), l).toBe(false); expect(r.out).toMatch(new RegExp(`${l} \\(a link out`)); }
+    for (const l of ['leaves', 'leaves-folder']) { expect(there(r.copy, l), l).toBe(false); expect(r.err).toMatch(new RegExp(`${l} \\(a link out`)); }
     for (const f of walk(r.copy).filter(f => !f.startsWith('.git/'))) if (fs.statSync(join(r.copy, f), { throwIfNoEntry: false })?.isFile()) fs.appendFileSync(join(r.copy, f), 'x');
     expect([...differ(was, snap(dir)), ...differ(theirs, snap(out))]).toEqual([]);
   });
@@ -47,7 +55,7 @@ describe('start', () => {
     expect(get(r.copy, 'packages/price/index.js')).toMatch(/mine, unsaved/);
     expect(get(r.copy, 'new of mine.txt') + get(r.copy, 'staged.txt')).toBe('new\nstaged\n');
     expect([there(r.copy, 'secret.env'), there(r.copy, 'node_modules/price')]).toEqual([false, true]);
-    expect(r.out).toContain('left out: secret.env');
+    expect(r.err).toContain('left out: secret.env');
     expect(fs.statSync(join(r.copy, 'packages/price/index.js')).mode & 0o777).toBe(0o755);
     expect(ok(r.copy, 'git', ['ls-files'])).not.toContain('node_modules');
     expect(ok(r.copy, 'git', ['status', '--porcelain'])).toBe('');
@@ -60,7 +68,7 @@ describe('start', () => {
     put(dir, '.xp-engine/sandbox/mounts', 'node_modules\nlang/a.log\n');
     const r = await began(dir);
     expect([get(r.copy, 'lang/a.log'), there(r.copy, 'b.log')]).toEqual(['built\n', false]);
-    expect(r.out.split('\n')[1]).toBe('left out: b.log, lang/, secret.env');
+    expect(r.err.split('\n')[0]).toBe('left out: b.log, lang/, secret.env');
     // Ignored by a file the copy does not get: no step commits it all the same.
     put(dir, 'kit/x', 'built\n');
     fs.appendFileSync(join(dir, '.git/info/exclude'), 'kit/\n');
@@ -87,7 +95,7 @@ describe('start', () => {
     expect(fs.readlinkSync(join(r.copy, 'node_modules/relative'))).toBe('../packages/price');
     for (const f of ['node_modules/linked', 'node_modules/tool']) {
       expect(there(r.copy, f)).toBe(false);
-      expect(r.out).toContain(`${f} (a link`);
+      expect(r.err).toContain(`${f} (a link`);
     }
     expect(differ(was, snap(out))).toEqual([]);
   });
@@ -121,7 +129,7 @@ describe('start', () => {
     expect(differ(was, snap(dir))).toEqual([]);
     expect([there(r.copy, '.git'), there(dir, '.git')]).toEqual([true, false]);
     expect(everything(r.copy)).not.toMatch(/hunter2|THE DESIGN/);
-    expect(r.out).toContain('.env');
+    expect(r.err).toContain('.env');
     for (const f of ['design.md', 'cases.json', 'cases']) expect(there(r.copy, `${FLOW}/${f}`), f).toBe(false);
     expect(there(r.copy, `${FLOW}/gates/ok`)).toBe(true);
   });
@@ -204,14 +212,14 @@ describe('a past case', () => {
   });
 
   it('is that case also when started by its file, and says so; the project\'s own file of a kept one is new work', async () => {
-    const dir = letters('letters4'), { copy, out } = await began(dir, 'mails/02 Ilse.txt');
+    const dir = letters('letters4'), { copy, err } = await began(dir, 'mails/02 Ilse.txt');
     expect(everything(copy)).not.toContain(ANSWER);
-    expect(out).toContain('the past case "ilse"');
+    expect(err).toContain('the past case "ilse"');
     put(dir, `${FLOW}/cases/kept.txt`, 'kept\n');
     put(dir, 'cases/kept.txt', 'mine\n');
     put(dir, `${FLOW}/cases.json`, JSON.stringify({ cases: [{ name: 'kept', input: 'cases/kept.txt' }] }));
-    expect((await began(dir, 'cases/kept.txt')).out).not.toContain('the past case');
-    expect((await began(dir, 'kept')).out).toContain('the past case "kept"');
+    expect((await began(dir, 'cases/kept.txt')).err).not.toContain('the past case');
+    expect((await began(dir, 'kept')).err).toContain('the past case "kept"');
     put(dir, `${FLOW}/cases.json`, JSON.stringify({ cases: [{ name: 'half written' }] }));
     await began(dir, 'cases/kept.txt');
   });
@@ -261,7 +269,7 @@ async function changed(name: string): Promise<{ dir: string; copy: string }> {
 }
 
 describe('take', () => {
-  it('lays the changed, new and deleted files with their modes, nothing else, and lets the copy\'s files go but its history', async () => {
+  it('lays the changed, new and deleted files with their modes, nothing else, and keeps the copy whole: the paths the run named still lead somewhere', async () => {
     const { dir, copy } = await changed('take'), was = snap(dir), r = await take(dir, copy);
     expect(r.err).toBe('');
     const now = snap(dir), files = differ(was, now).filter(f => f !== '.' && !now[f]?.startsWith('4'));
@@ -271,7 +279,7 @@ describe('take', () => {
     expect(get(dir, 'crlf.txt')).toBe('a\r\nb\r\nc\r\n');
     expect(get(dir, 'packages/price/index.js')).toMatch(/b \+ a;\n\/\/ mine, unsaved/);
     expect(differ(was, now).filter(f => f.startsWith('.git'))).toEqual([]);
-    expect(fs.readdirSync(copy).sort()).toEqual(['.git', '.xp']);
+    expect(get(copy, 'packages/price/index.js')).toBe(get(dir, 'packages/price/index.js'));
     expect((await take(dir, copy)).code).toBe(0);
     expect(differ(now, snap(dir)).filter(f => fs.lstatSync(join(dir, f)).isFile() && now[f].split(' ').at(-1) !== snap(dir)[f].split(' ').at(-1))).toEqual([]);
   });
@@ -358,7 +366,9 @@ describe('a run in its copy', () => {
     expect([r.code, r.out]).toEqual([0, `not finished, can go on: ${stopped} (job on input.txt)\n`]);
     expect([stopped, done, recent, theirs].map(c => fs.existsSync(dirname(c)))).toEqual([true, false, true, true]);
     expect(fs.existsSync(killed)).toBe(false);
-    expect((await began(dir)).out).toContain(`not finished, can go on: ${stopped}`);
+    const next = await start(dir, INPUT);
+    expect(next.out.split('\n').length, 'stdout is the path alone: `$(start … | tail -1)` is the copy too').toBe(2);
+    expect(next.err).toContain(`not finished, can go on: ${stopped}`);
     expect((await call(dir, [FLOW, 'drop', stopped])).code).toBe(0);
     expect(fs.readdirSync(stopped)).toEqual(['.git']);
   });

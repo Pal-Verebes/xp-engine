@@ -2,13 +2,18 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { readSpec } from './folder.js';
 import { shQuote } from './os.js';
 import { PROJECT_DIR } from './own-harness.js';
 import { ENGINE_ROOT, sandboxSwitch, stockSandbox } from './sandbox.js';
 export const projectOf = (cwd, dir) => {
-    const open = fs.realpathSync(cwd), flow = relative(open, resolve(cwd, dir));
+    // Called from inside its own workflows folder: the project is the folder that holds it.
+    const real = fs.realpathSync(cwd);
+    let up = real;
+    while (basename(up) !== PROJECT_DIR && dirname(up) !== up)
+        up = dirname(up);
+    const open = basename(up) === PROJECT_DIR ? dirname(up) : real, flow = relative(open, resolve(cwd, dir));
     return { open, flow: flow.startsWith('..') ? resolve(dir) : flow };
 };
 // Where a project keeps its workflows, each found by its folder's name.

@@ -90,10 +90,10 @@ export function report(cwd: string, since?: string): string {
   return out.join('\n');
 }
 
-// A run's figures, its minutes since `start`.
+// A run's figures for the person: its minutes since `start` and its tokens; steps and tries are the report's.
 function took(cwd: string): string {
-  const steps = reported(cwd), sum = (of: (s: StepReport) => number): number => steps.reduce((n, s) => n + of(s), 0);
-  return `steps done ${sum(s => Number(s.landed))}, tries ${sum(attempts)}, minutes ${Math.ceil((Date.now() - statSync(recordOf(cwd)).mtimeMs) / 60_000)}, tokens ${count(sum(tokens)) || 0}`;
+  const spent = reported(cwd).reduce((n, s) => n + tokens(s), 0);
+  return `minutes ${Math.ceil((Date.now() - statSync(recordOf(cwd)).mtimeMs) / 60_000)}, tokens ${count(spent) || 0}`;
 }
 
 // The files a run made or changed, by their paths, ten at most.

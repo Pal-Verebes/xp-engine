@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ROOT } from '../src/cli.js';
 import { folderWorkflow } from '../src/folder.js';
 import { rows } from '../src/history.js';
-import { containerOf, runtimeOf, stopSandbox } from '../src/sandbox.js';
+import { containerOf, runtimeOf, sandboxUp, startSandbox, stockSandbox, stopSandbox } from '../src/sandbox.js';
 import { drive } from '../src/step.js';
 import type { Sandbox, Workflow } from '../src/workflow.js';
 import { workspaceDir } from '../src/workspace.js';
@@ -74,7 +74,7 @@ describe('a container job in a run\'s own copy', () => {
 
   it('is started with a word on the container still to build, and not at all without podman or docker', async () => {
     const dir = coded('boxed-start', { steps: [{ name: 'make', gate: 'true' }, END] });
-    expect((await start(dir, 'issue.md')).out).toContain('the first step builds its container, which takes some minutes\n');
+    expect((await start(dir, 'issue.md')).err).toContain('the first step builds its container, which takes some minutes\n');
     expect((await call((await start(dir, 'issue.md')).copy, [FLOW, 'step'])).out).toContain('{"done":true,');
     expect((await start(dir, 'issue.md')).out).not.toContain('builds its container');
     // A path with git and cp alone.
@@ -96,6 +96,14 @@ describe('a container job in a run\'s own copy', () => {
     expect((await call(copy, [FLOW, 'step'])).out).toContain('{"done":true,');
     expect(get(copy, 'where.txt').trim()).toBe(copy);
     expect(runtime.calls()).toEqual([]);
+  });
+
+  it('lets a box a killed check or doctor left behind go with its dropped copy', async () => {
+    const log = join(tempDir('log-'), 'log'), dir = coded('left', spec(log)), { copy } = await start(dir, 'issue.md');
+    startSandbox(at(copy, stockSandbox(ROOT)), copy, ROOT);
+    expect(sandboxUp(copy)).toBe(true);
+    expect((await call(dir, [FLOW, 'drop', copy])).code).toBe(0);
+    expect(sandboxUp(copy)).toBe(false);
   });
 
   it('is checked in its copy, in a box gone after it; in the project only a text job is', async () => {
@@ -127,8 +135,8 @@ describe.skipIf(!present)('a container job on podman', () => {
     put(dir, '.xp-engine/sandbox/Containerfile', 'ARG BASE\nFROM ${BASE}\nCOPY lock.txt /built/\n');
     put(dir, '.xp-engine/sandbox/lock.txt', 'dep 1\n');
     commit(dir);
-    const { copy, err } = await start(dir, 'issue.md');
-    expect(err).toBe('');
+    const { copy, code } = await start(dir, 'issue.md');
+    expect(code).toBe(0);
     const w = at(copy, { image: 'localhost/xp-engine-test-git:1', build });
     const image = w.sandbox!(copy)!.image;
     try {

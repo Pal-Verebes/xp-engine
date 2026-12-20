@@ -26,14 +26,14 @@ describe('a run in its copy', () => {
   it('stops with the step, the figures and a path; the file says why and where to mend it, and the run goes on', async () => {
     const { copy, said } = await stopped('halted'), file = join(dirname(copy), 'halt.txt');
     expect(said.code).toBe(1);
-    expect(line(said)).toEqual({ halt: 'wait', say: `Stopped at "wait": steps done 1, tries 1, minutes 1, tokens 0. Why, and what to do: ${file}` });
+    expect(line(said)).toEqual({ halt: 'wait', say: `Stopped at "wait": minutes 1, tokens 0. Why, and what to do: ${file}` });
     const text = readFileSync(file, 'utf-8');
     expect(text).toContain('SAID BY A CHECK');
     expect(text).toContain(`The files of this run are in ${copy}: mend them there, then let it go on.`);
     put(copy, 'mended.txt', 'x\n');
     const done = await call(copy, [FLOW, 'run']);
     expect(done.code).toBe(0);
-    expect(line(done)).toEqual({ done: true, say: `Finished: steps done 3, tries 3, minutes 1, tokens 0. Result: ${join(copy, 'mended.txt')}, ${join(copy, 'one.txt')}. What its agents noted, open points too: ${join(copy, 'xp-run/done/x/note.md')}` });
+    expect(line(done)).toEqual({ done: true, say: `Finished: minutes 1, tokens 0. Result: ${join(copy, 'mended.txt')}, ${join(copy, 'one.txt')}. What its agents noted, open points too: ${join(copy, 'xp-run/done/x/note.md')}` });
   });
 
   it('says in a person\'s words where to mend a part that stopped, not in the engine\'s', async () => {
@@ -48,12 +48,12 @@ describe('a run in its copy', () => {
     expect(readFileSync(join(dirname(copy), 'halt.txt'), 'utf-8')).toBe(`both/a FAIL: a: why\n\nThe files of this run are in ${copy}: mend them there, then let it go on.\n`);
   });
 
-  it('names no note where none was left, and counts the failed tries', async () => {
+  it('names no note where none was left', async () => {
     const { copy } = await stopped('plain', '');
     put(copy, 'mended.txt', 'x\n');
     appendRow(copy, 'wait', 'FAIL', 'x: no');
     for (let i = 0; i < 12; i++) put(copy, `many/${i + 10}.txt`, 'x\n');
-    expect(line(await call(copy, [FLOW, 'step'])).say).toMatch(/^Finished: steps done 3, tries 4, minutes 1, tokens 0\. Result: \S+many\/10\.txt, .*many\/19\.txt and 4 more\.$/);
+    expect(line(await call(copy, [FLOW, 'step'])).say).toMatch(/^Finished: minutes 1, tokens 0\. Result: \S+many\/10\.txt, .*many\/19\.txt and 4 more\.$/);
   });
 
   it('keeps the plain line in a checkout that is no copy', async () => {

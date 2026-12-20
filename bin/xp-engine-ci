@@ -5,7 +5,7 @@ shift
 : > "$out/report.md"
 for f; do
   copy=$("$bin" "$flow" start "$f") || { code=2; continue; }
-  copy=$(echo "$copy" | head -n 1) r=0
+  r=0
   (cd "$copy" && "$bin" "$flow" run) || r=$?
   { echo "## $f"; (cd "$copy" && "$bin" "$flow" report); cat "$(dirname "$copy")/halt.txt"; find "$copy/xp-run/done" -name note.md -exec cat {} +; } 2>/dev/null >> "$out/report.md"
   [ $r != 0 ] || "$bin" "$flow" take "$copy" || r=2
