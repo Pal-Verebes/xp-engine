@@ -21,7 +21,7 @@ For Claude, or whatever tool designs; the person never needs to read it. The des
 
 ## What the design must answer
 
-1. **The job:** what comes in (one file a run: what it holds, how it is named), what comes out, what the person holds at the end.
+1. **The job:** what comes in (one file a run: what it holds, how it is named), what comes out, in exactly the form of theirs (encoding, line endings), what the person holds at the end.
 2. **The cases:** which you designed from, which are kept to try on, how many are held back, unnamed. For each you read: what came in, what a good result was, what it touched. Where a past one's answer lies in the project: all that a run on it must not see (it is left out before the run starts: no step of yours).
 3. **Each step:** its purpose in one sentence; what it leaves and where; the command that decides, in full, or what it has to be sure of; what only a reader can judge.
 4. **Unlike cases against each check:** name the case least like the others and say why each check would still take its good result.
@@ -31,6 +31,7 @@ For Claude, or whatever tool designs; the person never needs to read it. The des
 
 ## Good designs
 
+- What a program can work out exactly (sums, sorting, a format by fixed rules) is a command without an agent. When the check could compute the whole result, the step computes it, and no agent is needed.
 - The fewest steps that do the job: every step is minutes of waiting. Start with one; add one when a case shows that its work gets forgotten, or that only a second look can tell a wrong result.
 - A command checks only what it can be sure of: it is there, it is complete, it runs, nothing else changed. What was meant, only a reader can judge.
 - Nobody judges their own work.

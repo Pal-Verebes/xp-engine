@@ -36,7 +36,7 @@ describe('the skills\' texts', () => {
   });
 
   it('open a build by saying in one line what xp-engine is', () => {
-    expect(read('skills/build/SKILL.md')).toMatch(/Before anything else, say this line as it stands: "xp-engine [^"\n]+"/);
+    expect(read('skills/build/SKILL.md')).toMatch(/Your first words are this line, in the person's language, with nothing about it before: "xp-engine [^"\n]+"/);
   });
 
   it('start on the person\'s words, with no click of the plugin\'s own before them', () => {
