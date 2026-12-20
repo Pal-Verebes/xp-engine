@@ -1,4 +1,4 @@
-export const meta = { name: 'drive', description: 'Run a workflow folder on a project: the engine loops, this session dispatches the agents it names, until a halt or done. Args: {"dir": "<project>", "folder": "<workflow folder, or a shipped one by name>"}', phases: [{ title: 'Run' }] }
+export const meta = { name: 'drive', description: 'Runs your workflow, step by step, until it is finished or stops.', phases: [{ title: 'Run' }] }
 // The loop with no model deciding: a Bash-only relay runs `xp-engine <folder> step`, the script dispatches what it names on the plugin's agent.
 let a = args
 if (typeof a === 'string') { try { a = JSON.parse(a) } catch (e) { const [dir, folder] = a.trim().split(/\s+/); a = { dir, folder } } }
@@ -20,7 +20,7 @@ for (;;) {
   try { next = JSON.parse(r.line) } catch (e) { next = null }
   // halt or done: the session's turn; anything else (a refusal on stderr, a broken relay) is asked once more, then a halt in its last line.
   // Of a run in a copy the engine says what the person is told, and no more is the session's to do.
-  if (next && (next.halt || next.done)) return next.say ? { ...next, now: 'Tell the person what `say` says. Open no file it names, run nothing.' } : next
+  if (next && (next.halt || next.done)) return next.say ? { ...next, now: 'Tell the person what `say` says.' } : next
   if (!next || !next.step) {
     if (lost) return { halt: `no step from the engine, its last line: ${r ? r.line : null}` }
     // Once a run, the plain step, as a relaunch asks: a --verify could judge a hand-out no agent got.

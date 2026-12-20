@@ -8,7 +8,7 @@ It lies in `.xp-engine/workflows/<name>/` of the project you were named: `design
    - a prompt, when the agent did not know it or was told otherwise
    - a step taken out, when it brings nothing
    - a step added, only when neither a check nor a prompt can do it
-   A rule comes from the person's words only. Leave alone what they did not speak of.
+   A rule comes from the person's words only, said for every input, never with the words of this one. Leave alone what they did not speak of.
 3. Make it, in as few lines as you can: once, in the prompt that needs it, and in the prompt of an agent a new check would otherwise surprise. Change the design where it now says something else.
 4. `xp-engine <name> mark` in the project. A changed check: `xp-engine <name> start <an input>`, and in that copy `xp-engine <name> check`: red on the result the remark is about, laid there, and taken once you mend that by hand. `xp-engine <name> drop <copy>` after.
 

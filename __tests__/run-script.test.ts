@@ -36,7 +36,7 @@ describe('the run workflow', () => {
 
   it('tells the session, at the end of a run in a copy, to pass on what the engine says and do nothing else', async () => {
     for (const end of [{ done: true, say: 'Done: 1 step.' }, { halt: 'draft', say: 'Stopped.' }]) {
-      expect((await run([JSON.stringify(end)], { dir: '/p', folder: 'hello' })).result).toEqual({ ...end, now: 'Tell the person what `say` says. Open no file it names, run nothing.' });
+      expect((await run([JSON.stringify(end)], { dir: '/p', folder: 'hello' })).result).toEqual({ ...end, now: 'Tell the person what `say` says.' });
     }
   });
 
