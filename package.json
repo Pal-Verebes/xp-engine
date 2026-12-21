@@ -1,6 +1,6 @@
 {
   "name": "@xp/engine",
-  "version": "0.22.21",
+  "version": "0.22.22",
   "description": "The library behind the xp-engine Claude Code plugin: runs workflows whose steps are checked by programs.",
   "repository": {
     "type": "git",

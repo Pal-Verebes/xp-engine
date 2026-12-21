@@ -100,8 +100,8 @@ describe('the plugin\'s words', () => {
     expect(read('GUIDE.md')).toContain('xp-engine <folder> session');
   });
 
-  it('is xp-engine 0.22.21', () => {
-    expect((JSON.parse(read('package.json')) as { version: string }).version).toBe('0.22.21');
+  it('is xp-engine 0.22.22', () => {
+    expect((JSON.parse(read('package.json')) as { version: string }).version).toBe('0.22.22');
   });
 
   it('states the harness contract and names the check', () => {
